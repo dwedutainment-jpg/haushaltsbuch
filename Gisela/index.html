@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#17693a">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Haushaltsbuch">
+<title>Haushaltsbuch</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--g:#17693a;--gl:#e7f3ec;--ln:#c9d3cd;--red:#b3201b;--mut:#4c5650}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-padding:140px 0 200px;overflow-x:clip}
+body{margin:0;background:#fff;color:#000;font:20px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #000;outline-offset:2px}
+.wrap{max-width:620px;margin:0 auto;padding:0 16px}
+#top{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+#top .mon{font-weight:600}#top .line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+#top .big{font-size:31px;font-weight:700;white-space:nowrap}#top small{font-size:16px;display:block}
+main.wrap{padding:16px 16px 210px}
+h2{font-size:23px;margin:26px 0 8px}
+.btn{display:block;width:100%;min-height:58px;padding:12px 16px;border:0;border-radius:14px;background:var(--g);color:#fff;font-weight:700;margin:10px 0}
+.btn.sec{background:#fff;color:var(--g);border:2px solid var(--g)}.btn.del{background:#fff;color:var(--red);border:2px solid var(--red)}
+.say{display:flex;gap:10px;align-items:stretch}
+.say textarea{flex:1;min-width:0;min-height:84px;resize:none}
+#mic{width:84px;border:0;border-radius:14px;background:var(--g);color:#fff;display:grid;place-items:center}
+#mic.on{background:var(--red)}
+label,.lab{display:block;font-weight:600;margin:14px 0 5px}
+input,select,textarea{width:100%;min-height:54px;padding:10px 12px;border:2px solid #7b8780;border-radius:12px;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:50px;padding:8px 14px;border:2px solid var(--ln);border-radius:25px;background:#fff}
+.chips button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.list{list-style:none;margin:0;padding:0}.list li{border-bottom:1px solid var(--ln)}
+.row{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 0;background:none;border:0;text-align:left;min-height:56px}
+.row span:first-child{min-width:0;overflow-wrap:anywhere}.row small{display:block;color:var(--mut);font-size:17px}
+.row .r{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut);margin:8px 0}.neg{color:var(--red)}.plus{color:var(--g)}
+.box{background:var(--gl);border-radius:14px;padding:14px;margin:0 0 14px}.box p{margin:0 0 6px}.box .btn:last-child{margin-bottom:0}
+#chart{display:block;width:100%;height:auto;margin:6px 0}#chart text{font-size:14px;fill:#000}#chart [data-k]{cursor:pointer}#chart [data-k]:focus:not(:focus-visible){outline:none}
+.kv{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}.kv i{display:inline-block;width:18px;height:14px;border-radius:3px;margin-right:10px}.k1{border-top:4px solid #000;border-radius:0!important;height:4px!important;vertical-align:middle}.k2{background:#eb6834}.k3{background:#17693a}
+#bot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:2px solid var(--g);padding-bottom:env(safe-area-inset-bottom)}
+#rest{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;line-height:1.2;font-weight:600}
+#rest b{font-size:30px;white-space:nowrap}
+nav{display:flex;border-top:1px solid var(--ln)}
+nav button{flex:1;min-height:58px;border:0;background:#fff;font-size:18px;padding:0 2px}
+nav button[aria-current=page]{color:var(--g);font-weight:700;box-shadow:inset 0 4px var(--g)}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.nav b{font-size:24px}
+.nav button{width:58px;height:58px;border:2px solid var(--g);border-radius:14px;background:#fff;color:var(--g);font-size:30px;line-height:1}
+dialog{border:0;border-radius:18px;padding:18px;width:min(580px,calc(100vw - 20px));max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#0009}dialog h2{margin-top:0}
+.m12{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.m12 label{margin:4px 0 0}
+#toast{position:fixed;left:12px;right:12px;bottom:200px;z-index:9;max-width:580px;margin:auto;background:#000;color:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#toast button{background:none;border:0;color:#9be8b8;font-weight:700;min-height:48px}
+body.kb #bot{display:none}
+</style></head><body>
+<header id="top"><div class="wrap"><div class="mon" id="t-mon">Haushaltsbuch</div><div id="t-av" hidden><div class="line"><span>Zur Verfügung</span><span class="big" id="t-sum"></span></div><small id="t-how"></small></div></div></header>
+<main class="wrap">
+<section id="v-start" hidden>
+ <div id="ios" class="box" hidden><p><b>Bitte zuerst auf den Home-Bildschirm legen:</b></p><p>1. Unten auf das Teilen-Symbol tippen (Viereck mit Pfeil).</p><p>2. „Zum Home-Bildschirm“ wählen.</p><p>3. Die App von dort öffnen und erst dann die Startdatei laden.</p></div>
+ <h2>Willkommen</h2><p>Lade die Startdatei oder Deine letzte Sicherung. Du bekommst sie per WhatsApp oder Mail und speicherst sie zuerst auf dem Handy.</p>
+ <button class="btn" data-act="load">Datei laden</button>
+</section>
+<section id="v-home" hidden>
+ <div id="notes"></div>
+ <label for="say" style="margin-top:0">Was hast Du ausgegeben?</label>
+ <div class="say"><textarea id="say" rows="2" placeholder="23 Euro 50 Rewe" autocomplete="off"></textarea>
+ <button id="mic" type="button" aria-label="Sprechen"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button></div>
+ <p class="mut" id="hint" role="status"></p>
+ <form id="form" hidden></form>
+ <button class="btn sec" id="hand" type="button">Von Hand eingeben</button>
+ <h2>Zuletzt eingetragen</h2><ul class="list" id="recent"></ul>
+</section>
+<section id="v-month" hidden></section><section id="v-year" hidden></section><section id="v-set" hidden></section>
+</main>
+<div id="bot" hidden><div class="wrap"><div id="rest" aria-live="polite"><span>Restbudget für<br>diesen Monat</span><b id="r-sum"></b></div></div>
+<nav class="wrap" style="padding:0"><button data-v="home">Eintragen</button><button data-v="month">Monat</button><button data-v="year">Jahr</button><button data-v="set">Mehr</button></nav></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden><span></span><button type="button">Rückgängig</button></div>
+<input type="file" id="file" hidden>
+<script src="app.js"></script></body></html>
