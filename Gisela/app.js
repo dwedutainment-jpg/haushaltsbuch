@@ -375,4 +375,12 @@ window.visualViewport?.addEventListener('resize',kb);
 let day=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&day!==today()){day=today();draw();closing()}});
 window.addEventListener('storage',e=>{if(e.key===KEY){load();draw()}});
 load();draw();closing();
-if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost'){
+  const sw=navigator.serviceWorker;
+  if(sw){
+    const had=!!sw.controller;let fresh=false;
+    const swap=()=>{if(fresh&&$('#form').hidden&&!D.open&&!$('#say').value)location.reload()}; // nie mitten in einer Eingabe
+    sw.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}});
+    sw.register('sw.js',{updateViaCache:'none'}).then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){swap();g.update().catch(()=>{})}})).catch(()=>{});
+  }
+}
