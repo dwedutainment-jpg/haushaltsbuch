@@ -218,7 +218,7 @@ function drawMonth(){
   $('#v-month').innerHTML=navH(mname(mk),'mnav')+`<ul class="list">${line('Einnahmen',eur(c.inc))}${line('Fixkosten','− '+eur(c.fix))}${line('<b>Zur Verfügung</b>',eur(c.av),col(c.av))}${line('Einkäufe','− '+eur(c.out))}${line('<b>Restbudget</b>',eur(c.rest),col(c.rest))}${sv?line('Davon aufs Sparbuch',eur(sv.a)):''}</ul>
   <h2>Einkäufe nach Kategorie</h2><ul class="list">${catList(c.it)}</ul>${c.out?'':empty('Noch keine Einkäufe.')}
   ${c.it.some(i=>i.t==='e')?`<h2>Zusätzliche Einnahmen</h2><ul class="list">${catList(c.it,'e')}</ul>`:''}
-  <h2>Alle Einträge</h2><ul class="list">${[...c.it].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).map(rowH).join('')}</ul>${c.it.length?'':empty('Noch keine Einträge.')}
+  <h2>Alle Einträge</h2><button class="btn" data-act="neu">Neuer Eintrag</button><p class="mut">Zum Ändern einen Eintrag antippen.</p><ul class="list">${[...c.it].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).map(rowH).join('')}</ul>${c.it.length?'':empty('Noch keine Einträge.')}
   <h2>Feste Einnahmen</h2><p class="mut">Zum Ändern antippen.</p><ul class="list">${fx('e')}</ul><h2>Fixkosten</h2><p class="mut">Zum Ändern antippen.</p><ul class="list">${fx('a')}</ul><button class="btn sec" data-act="fixnew">Neuen Posten anlegen</button>`;
 }
 let ySel=null;
@@ -366,6 +366,7 @@ const act={load:()=>$('#file').click(),backup,cancel:resetForm,close:()=>D.close
  checkfix:()=>{view='set';change(()=>S.checked=cur().slice(0,4));scrollTo(0,0)},
  mnav:d=>{const n=step(mk,+d.n);if(n>=S.start){mk=n;draw()}},ynav:d=>{const n=String(+yk+ +d.n);if(n>=S.start.slice(0,4)){yk=n;draw()}},
  ysel:d=>{ySel=d.k;drawYear();$(`#chart [data-k="${d.k}"]`).focus({preventScroll:true})},
+ neu:()=>{const k=mk;view='home';resetForm();draw();if(k!==today().slice(0,7))touched.d=1;showForm({d:k===today().slice(0,7)?today():k+'-01'});scrollTo(0,0);$('#form [name=a]').focus()},
  gomonth:d=>{mk=d.k;view='month';draw();scrollTo(0,0)}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act[b.dataset.act](b.dataset)}});
 document.addEventListener('keydown',e=>{const g=e.target.closest?.('#chart [data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act.ysel(g.dataset)}});
