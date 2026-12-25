@@ -84,10 +84,10 @@ function parse(text){
   cut(/\svorgestern(?=[\s,.])/i,()=>back(2));
   if(!d)cut(/\sgestern(?=[\s,.])/i,()=>back(1));
   if(!d)cut(/\sheute(?=[\s,.])/i,()=>back(0));
-  const mk=(da,mo,y)=>{if(mo<1||mo>12||da<1||da>31)return null;y=y?(y<100?2000+y:y):now.getFullYear();let x=new Date(y,mo-1,da);if(x.getMonth()!==mo-1)return null;return iso(x)};
+  const mk=(da,mo,y)=>{if(mo<1||mo>12||da<1||da>31)return null;const own=!!y;y=y?(y<100?2000+y:y):now.getFullYear();let x=new Date(y,mo-1,da);if(!own&&x-now>31*864e5)x=new Date(--y,mo-1,da);if(x.getMonth()!==mo-1)return null;return iso(x)};
   if(!d)cut(/\s(?:am |vom )?(\d{1,2})\. ?(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)(?: (\d{4}))?(?=[\s,.])/i,m=>mk(+m[1],MON.findIndex(x=>x.toLowerCase()===m[2].toLowerCase())+1,+m[3]||0));
   if(!d)cut(/\s(?:am |vom )?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?=[\s,])/i,m=>mk(+m[1],+m[2],+m[3]||0));
-  if(!d)cut(/\s(?:am |vom )(\d{1,2})\.(?=[\s,])/i,m=>mk(+m[1],now.getMonth()+1,0));
+  if(!d)cut(/\s(?:am |vom )(\d{1,2})\.(?=[\s,])/i,m=>{const p=+m[1]>now.getDate()?new Date(now.getFullYear(),now.getMonth()-1,1):now;return mk(+m[1],p.getMonth()+1,p.getFullYear())});
   if(!d)cut(/\s(?:am )(sonntag|montag|dienstag|mittwoch|donnerstag|freitag|samstag)(?=[\s,.])/i,m=>{const w=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'].indexOf(m[1].toLowerCase());return back((now.getDay()-w+7)%7||7)});
   // Zahlwörter nur rund um Euro und Cent umwandeln, damit "zwei Brote" stehen bleibt
   s=s.replace(/([a-zäöüß]+)(?=\s*(?:euro|€|cent)(?![a-zäöüß]))/gi,w=>{const n=word(w.toLowerCase());return n==null?w:String(n)});
