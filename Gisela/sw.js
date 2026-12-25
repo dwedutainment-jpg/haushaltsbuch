@@ -1,4 +1,4 @@
-const C='haushaltsbuch-2',F=['./','index.html','app.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='haushaltsbuch-3',F=['./','index.html','app.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('haushaltsbuch-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Gespeicherte Fassung zuerst, damit die App auch ohne Netz sofort startet. Neue Fassung: Nummer oben erhöhen.

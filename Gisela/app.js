@@ -21,13 +21,15 @@ function cents(s){ // "1.234,50" oder "23.50" oder "23"
 }
 
 /* Daten */
+const INC=['Rückzahlung','Übrig vom Vormonat','Bargeld gefunden','Geschenk','Sonstige Einnahme'];
+const incs=()=>S.inc&&S.inc.length?S.inc:INC;
 let S=null,view='home',mk,yk,draft=null;
 function valid(o){
   const A=Array.isArray,I=Number.isInteger,D=/^\d{4}-\d\d-\d\d$/,M=/^\d{4}-\d\d$/;
   return o&&o.app==='haushaltsbuch'&&o.v===1&&M.test(o.start)&&A(o.cats)&&o.cats.length&&o.cats.every(c=>typeof c==='string')
    &&A(o.items)&&o.items.every(i=>i&&D.test(i.d)&&I(i.a)&&typeof i.c==='string'&&(i.t==='a'||i.t==='e'))
    &&A(o.fixed)&&o.fixed.every(f=>f&&typeof f.n==='string'&&(f.t==='a'||f.t==='e')&&f.v&&Object.values(f.v).every(v=>A(v)&&v.length===12&&v.every(I)))
-   &&A(o.save)&&o.save.every(s=>s&&M.test(s.m)&&I(s.a))&&A(o.closed);
+   &&A(o.save)&&o.save.every(s=>s&&M.test(s.m)&&I(s.a))&&A(o.closed)&&(o.inc===undefined||A(o.inc)&&o.inc.every(c=>typeof c==='string'));
 }
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY));S=valid(o)?o:null}catch{S=null}}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{toast('Speichern hat nicht geklappt. Bitte gleich eine Sicherung schicken.');return false}}
@@ -77,6 +79,13 @@ function guess(note){
   for(const[r,c]of KW)if(new RegExp(r.source.replace(/^\\b/,'(?<![\\wäöüß])'),'i').test(n)){const f=S.cats.find(x=>c.test(x.toLowerCase()));if(f)return f}
   return'';
 }
+const KI=[[/übrig|vormonat|(alten|letzten|vorigen) monat/i,/vormonat|übrig/i],[/krankenkasse|versicherung|rückzahl|rückerstatt|erstatt|gutschrift|zurück|rückgabe|finanzamt/i,/rückzahl|erstatt/i],[/geschenk|geburtstag|weihnacht/i,/geschenk/i],[/gefunden|(?<![\wäöüß])(bar|bargeld|kasse|portemonnaie)(?![\wäöüß])/i,/bar|gefunden/i]];
+function guessInc(text,note){
+  const n=note.trim().toLowerCase();
+  if(n)for(let i=S.items.length-1;i>=0;i--){const x=S.items[i];if(x.t==='e'&&(x.n||'').toLowerCase()===n&&incs().includes(x.c))return x.c}
+  for(const[q,c]of KI)if(q.test(text)){const f=incs().find(x=>c.test(x));if(f)return f}
+  return'';
+}
 function parse(text){
   let s=' '+text.replace(/[\n\u00a0\u202f]+/g,' ').trim()+' ',d=null;
   const now=new Date(),back=n=>{const x=new Date(now);x.setDate(x.getDate()-n);return iso(x)};
@@ -104,18 +113,18 @@ function parse(text){
     const dec=all.filter(m=>/[.,]\d{1,2}$/.test(m[1]));if(dec.length)all=dec;
     if(all.length){hits.push(...all.map(m=>cents(m[1])));for(const m of all)s=s.replace(m[1],' ')}
   }
-  const t=/(?<![\wäöüß])(bekommen|erhalten|einnahme|erstattet|erstattung|gutschrift|zurückbekommen)(?![\wäöüß])/i.test(s)?'e':'a';
+  const t=/(?<![\wäöüß])(bekommen|erhalten|einnahme|eingenommen|gefunden|übrig|erstattet|\w*erstattung|rückzahlung|rückgabe|gutschrift|zurück\w*)(?![\wäöüß])/i.test(s)?'e':'a';
   let n=s.replace(/(?<![\wäöüß])(ich habe|habe ich|ich|habe|hab|ausgegeben|bezahlt|gekauft|bekommen|erhalten|einnahme|ausgabe|euro|cent)(?![\wäöüß])/gi,' ').replace(/€/g,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/^[\s,.\-:]+|[\s,.\-:]+$/g,'');
   let p;do{p=n;n=n.replace(/^(bei der|bei dem|beim|bei|für|im|in der|in|an der|und|von|vom|auf)\s+/i,'').replace(/\s+(für|bei|und|im|in|von|am)$/i,'')}while(p!==n);
   n=n.replace(/^(für|bei|und|am)$/i,'');if(n)n=n[0].toUpperCase()+n.slice(1);
-  return{a:hits.length?hits[0]:null,many:hits.length>1,d,n,t,c:t==='a'?guess(n):''};
+  return{a:hits.length?hits[0]:null,many:hits.length>1,d,n,t,c:t==='a'?guess(n):guessInc(text,n)};
 }
 
 /* Anzeige */
 let tt,undoFn;
 function toast(m,u){const t=$('#toast');(D.open?D:document.body).append(t);t.firstElementChild.textContent=m;undoFn=u;t.lastElementChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?8000:5000)}
 $('#toast button').onclick=()=>{$('#toast').hidden=true;undoFn&&undoFn()};
-const rowH=i=>`<li><button class="row" data-act="edit" data-id="${esc(i.id)}"><span><b>${esc(i.n||i.c)}</b><small>${esc(i.n&&i.t==='a'?i.c+', ':i.t==='e'?'Einnahme, ':'')}${dshort(i.d)}</small></span><span class="r ${i.t==='e'?'plus':''}">${i.t==='e'?'+ ':''}${eur(i.a)}</span></button></li>`;
+const rowH=i=>`<li><button class="row" data-act="edit" data-id="${esc(i.id)}"><span><b>${esc(i.n||i.c)}</b><small>${esc(i.n?i.c+', ':i.t==='e'?'Einnahme, ':'')}${dshort(i.d)}</small></span><span class="r ${i.t==='e'?'plus':''}">${i.t==='e'?'+ ':''}${eur(i.a)}</span></button></li>`;
 const line=(a,b,c='')=>`<li><div class="row"><span>${a}</span><span class="r ${c}">${b}</span></div></li>`;
 const empty=t=>`<p class="mut">${t}</p>`;
 const col=n=>n<0?'neg':'';
@@ -150,15 +159,16 @@ function drawHome(){
 const chips=(name,opts,val)=>`<div class="chips" data-chips="${name}">${opts.map(([v,l])=>`<button type="button" data-val="${esc(v)}" aria-pressed="${v===val}">${esc(l)}</button>`).join('')}</div>`;
 function formHtml(x){return`<label>Betrag in Euro<input name="a" inputmode="decimal" autocomplete="off" value="${x.a==null?'':plain(x.a)}" placeholder="0,00"></label>
  <div class="lab">Art</div>${chips('t',[['a','Ausgabe'],['e','Einnahme']],x.t)}
- <div data-cats ${x.t==='e'?'hidden':''}><div class="lab">Kategorie</div>${chips('c',(x.c&&!S.cats.includes(x.c)?[...S.cats,x.c]:S.cats).map(c=>[c,c]),x.c)}</div>
- <label>Wofür?<input name="n" autocomplete="off" maxlength="120" value="${esc(x.n)}"></label>
+ <div data-inc ${x.t==='e'?'':'hidden'}><div class="lab">Woher kommt das Geld?</div>${chips('i',incs().map(c=>[c,c]),x.t==='e'?(x.c==='Einnahme'?incs().at(-1):x.c):'')}${x.t==='e'&&x.c&&x.c!=='Einnahme'&&!incs().includes(x.c)?`<p class="mut">Bisher: ${esc(x.c)}</p>`:''}</div>
+ <div data-cats ${x.t==='e'?'hidden':''}><div class="lab">Kategorie</div>${chips('c',(x.t==='a'&&x.c&&!S.cats.includes(x.c)?[...S.cats,x.c]:S.cats).map(c=>[c,c]),x.t==='a'?x.c:'')}</div>
+ <label>Notiz<input name="n" autocomplete="off" maxlength="120" value="${esc(x.n)}"></label>
  <label>Datum<input name="d" type="date" value="${x.d}"></label>`}
-function bindChips(root,on){root.querySelectorAll('[data-chips]').forEach(b=>b.onclick=e=>{const t=e.target.closest('button');if(!t)return;b.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===t));if(b.dataset.chips==='t')root.querySelector('[data-cats]').hidden=t.dataset.val==='e';on&&on(b.dataset.chips)})}
+function bindChips(root,on){root.querySelectorAll('[data-chips]').forEach(b=>b.onclick=e=>{const t=e.target.closest('button');if(!t)return;b.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===t));if(b.dataset.chips==='t'){root.querySelector('[data-cats]').hidden=t.dataset.val==='e';const n=root.querySelector('[data-inc]');if(n)n.hidden=t.dataset.val!=='e'}on&&on(b.dataset.chips)})}
 function readForm(root){
   const q=n=>root.querySelector(`[name=${n}]`),pick=n=>root.querySelector(`[data-chips=${n}] [aria-pressed=true]`)?.dataset.val||'';
-  const a=cents(q('a').value),t=pick('t'),c=t==='e'?'Einnahme':pick('c'),d=q('d').value;
+  const a=cents(q('a').value),t=pick('t'),c=pick(t==='e'?'i':'c'),d=q('d').value;
   if(!(a>0)){toast('Bitte einen Betrag eingeben.');q('a').focus();return}
-  if(!c){toast('Bitte eine Kategorie antippen.');return}
+  if(!c){toast(t==='e'?'Bitte antippen, woher das Geld kommt.':'Bitte eine Kategorie antippen.');return}
   if(!/^\d{4}-\d\d-\d\d$/.test(d)){toast('Bitte ein Datum wählen.');return}
   if(d.slice(0,7)<S.start){toast(`Das Haushaltsbuch beginnt erst im ${mname(S.start)}.`);return}
   return{a,t,c,d,n:q('n').value.trim()};
@@ -170,7 +180,7 @@ function showForm(p){
   const x={a:p.a,t:p.t||'a',c:p.c||'',n:p.n||'',d:p.d&&p.d.slice(0,7)>=S.start?p.d:baseDate()};
   const f=$('#form');
   if(!f.hidden){const now=n=>f.querySelector(`[name=${n}]`).value,pk=n=>f.querySelector(`[data-chips=${n}] [aria-pressed=true]`)?.dataset.val||'';
-    if(touched.a)x.a=cents(now('a'))||null;if(touched.n)x.n=now('n');if(touched.d)x.d=now('d');if(touched.c)x.c=pk('c');if(touched.t)x.t=pk('t')}
+    if(touched.a)x.a=cents(now('a'))||null;if(touched.n)x.n=now('n');if(touched.d)x.d=now('d');if(touched.t&&x.t!==pk('t')){x.t=pk('t');x.c=x.t==='e'?guessInc(x.n,x.n):guess(x.n)}if(x.t==='a'&&touched.c)x.c=pk('c');if(x.t==='e'&&touched.i)x.c=pk('i')}
   f.innerHTML=formHtml(x)+'<button class="btn">Speichern</button><button class="btn sec" type="button" data-act="cancel">Abbrechen</button>';
   f.hidden=false;$('#hand').hidden=true;
   bindChips(f,n=>touched[n]=1);f.querySelectorAll('input').forEach(i=>i.oninput=()=>touched[i.name]=1);
@@ -179,7 +189,7 @@ function resetForm(){stopMic();clearTimeout(pt);touched={};$('#say').value='';$(
 let pt;
 function onSay(){clearTimeout(pt);pt=setTimeout(()=>{const v=$('#say').value;if(!v.trim()){if(!Object.keys(touched).length)resetForm();return}
   const p=parse(v);showForm(p);
-  $('#hint').textContent=p.many?'Ich habe mehrere Beträge gehört. Bitte jeden Einkauf einzeln eintragen und den Betrag prüfen.':p.a==null?'Ich habe keinen Betrag verstanden. Bitte unten eintragen.':(p.t==='a'&&!p.c)?'Bitte noch die Kategorie antippen.':'Bitte prüfen und speichern.'},500)}
+  $('#hint').textContent=p.many?'Ich habe mehrere Beträge gehört. Bitte jeden Einkauf einzeln eintragen und den Betrag prüfen.':p.a==null?'Ich habe keinen Betrag verstanden. Bitte unten eintragen.':!p.c?(p.t==='e'?'Bitte noch antippen, woher das Geld kommt.':'Bitte noch die Kategorie antippen.'):'Bitte prüfen und speichern.'},500)}
 $('#say').oninput=onSay;
 $('#hand').onclick=()=>{showForm({});$('#form [name=a]').focus()};
 $('#form').onsubmit=e=>{e.preventDefault();const x=readForm($('#form'));if(!x)return;
@@ -202,13 +212,14 @@ $('#mic').onclick=()=>{
 
 /* Monat und Jahr */
 const navH=(t,a)=>`<div class="nav"><button data-act="${a}" data-n="-1" aria-label="Zurück">‹</button><b>${t}</b><button data-act="${a}" data-n="1" aria-label="Weiter">›</button></div>`;
-const catList=it=>{const o={};for(const i of it)if(i.t==='a')o[i.c]=(o[i.c]||0)+i.a;return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([c,a])=>line(esc(c),eur(a))).join('')};
+const catList=(it,t='a')=>{const o={};for(const i of it)if(i.t===t)o[i.c]=(o[i.c]||0)+i.a;return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([c,a])=>line(esc(c),eur(a))).join('')};
 function drawMonth(){
   const c=calc(mk),sv=S.save.find(s=>s.m===mk),fx=t=>S.fixed.filter(f=>f.t===t&&fixVal(f,mk)).map(f=>`<li><button class="row" data-act="fixm" data-id="${esc(f.id)}"><span>${esc(f.n)}</span><span class="r">${eur(fixVal(f,mk))}</span></button></li>`).join('');
   $('#v-month').innerHTML=navH(mname(mk),'mnav')+`<ul class="list">${line('Einnahmen',eur(c.inc))}${line('Fixkosten','− '+eur(c.fix))}${line('<b>Zur Verfügung</b>',eur(c.av),col(c.av))}${line('Einkäufe','− '+eur(c.out))}${line('<b>Restbudget</b>',eur(c.rest),col(c.rest))}${sv?line('Davon aufs Sparbuch',eur(sv.a)):''}</ul>
   <h2>Einkäufe nach Kategorie</h2><ul class="list">${catList(c.it)}</ul>${c.out?'':empty('Noch keine Einkäufe.')}
+  ${c.it.some(i=>i.t==='e')?`<h2>Zusätzliche Einnahmen</h2><ul class="list">${catList(c.it,'e')}</ul>`:''}
   <h2>Alle Einträge</h2><ul class="list">${[...c.it].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).map(rowH).join('')}</ul>${c.it.length?'':empty('Noch keine Einträge.')}
-  <h2>Einnahmen</h2><p class="mut">Zum Ändern antippen.</p><ul class="list">${fx('e')}</ul><h2>Fixkosten</h2><p class="mut">Zum Ändern antippen.</p><ul class="list">${fx('a')}</ul><button class="btn sec" data-act="fixnew">Neuen Posten anlegen</button>`;
+  <h2>Feste Einnahmen</h2><p class="mut">Zum Ändern antippen.</p><ul class="list">${fx('e')}</ul><h2>Fixkosten</h2><p class="mut">Zum Ändern antippen.</p><ul class="list">${fx('a')}</ul><button class="btn sec" data-act="fixnew">Neuen Posten anlegen</button>`;
 }
 let ySel=null;
 function yearChart(ks,cs){
@@ -237,6 +248,7 @@ function drawYear(){
   $('#v-year').innerHTML=navH(yk,'ynav')+yearChart(ks,cs)+(now.length?`<h2>Bis jetzt</h2><ul class="list">${line('Einnahmen',eur(sum(now,c=>c.inc)))}${line('Fixkosten',eur(sum(now,c=>c.fix)))}${line('Einkäufe',eur(sum(now,c=>c.out)))}${line('<b>Rest</b>',eur(sum(now,c=>c.rest)),col(sum(now,c=>c.rest)))}${line('Davon gespart',eur(sum(sv.filter(s=>s.ok),s=>s.a)))}</ul>`:'')+`
   <h2>Monat für Monat</h2><ul class="list">${ks.map((k,i)=>`<li><button class="row" data-act="gomonth" data-k="${k}"><span><b>${MON[+k.slice(5)-1]}</b>${k>c0?' (geplant)':''}<small>Einnahmen ${eur(cs[i].inc)}<br>Ausgaben ${eur(cs[i].fix+cs[i].out)}</small></span><span class="r ${col(cs[i].rest)}">${eur(cs[i].rest)}<small>Rest</small></span></button></li>`).join('')}</ul>
   ${now.length?`<h2>Einkäufe nach Kategorie</h2><ul class="list">${catList(now.flatMap(c=>c.it))}</ul>${sum(now,c=>c.out)?'':empty('Noch keine Einkäufe.')}
+  ${now.some(c=>c.it.some(i=>i.t==='e'))?`<h2>Zusätzliche Einnahmen</h2><ul class="list">${catList(now.flatMap(c=>c.it),'e')}</ul>`:''}
   <h2>Sparbuch</h2><ul class="list">${sv.map(s=>`<li><button class="row" data-act="editsave" data-m="${s.m}"><span><b>Rest vom ${mname(s.m)}</b><small>${s.ok?'überwiesen':'noch nicht überwiesen'}</small></span><span class="r">${eur(s.a)}</span></button></li>`).join('')}</ul>${sv.length?'':empty('Noch nichts gespart.')}`:''}`;
 }
 
@@ -249,7 +261,8 @@ function drawSet(){
   <div class="lab">Erinnern</div>${chips('w',[['0','Jeden Monat'],['1','Jede Woche']],S.weekly?'1':'0')}
   <h2>Feste Einnahmen</h2><ul class="list">${fl('e')}</ul><h2>Fixkosten</h2><p class="mut">Zum Ändern antippen. Beträge für ${mname(k)}.</p><ul class="list">${fl('a')}</ul>
   <button class="btn sec" data-act="fixnew">Neuen Posten anlegen</button>
-  <h2>Kategorien</h2><ul class="list">${S.cats.map((c,i)=>`<li><button class="row" data-act="cat" data-i="${i}"><span>${esc(c)}</span><span>Ändern</span></button></li>`).join('')}</ul><button class="btn sec" data-act="cat" data-i="-1">Neue Kategorie</button>`;
+  <h2>Kategorien für Ausgaben</h2><ul class="list">${S.cats.map((c,i)=>`<li><button class="row" data-act="cat" data-i="${i}"><span>${esc(c)}</span><span>Ändern</span></button></li>`).join('')}</ul><button class="btn sec" data-act="cat" data-i="-1">Neue Kategorie</button>
+  <h2>Kategorien für Einnahmen</h2><ul class="list">${incs().map((c,i)=>`<li><button class="row" data-act="cat" data-l="e" data-i="${i}"><span>${esc(c)}</span><span>Ändern</span></button></li>`).join('')}</ul><button class="btn sec" data-act="cat" data-l="e" data-i="-1">Neue Einnahme-Kategorie</button>`;
   $('#s-to').onchange=e=>change(()=>S.to=e.target.value.trim());
   $('#v-set [data-chips=w]').onclick=e=>{const b=e.target.closest('button');if(b)change(()=>S.weekly=b.dataset.val==='1')};
 }
@@ -297,10 +310,10 @@ function editFixMonth(id,k){
       f.v[y]=v},all?`Gilt ab ${mname(k)}`:`Nur für ${mname(k)} geändert`,true)};
   $('#g-1').onclick=()=>go(false);$('#g-2').onclick=()=>go(true);$('#g-3').onclick=()=>editFix(id,k);
 }
-function editCat(i){
-  const o=S.cats[i];dialog(`<h2>${o?'Kategorie ändern':'Neue Kategorie'}</h2><label>Name<input id="c-n" maxlength="40" value="${esc(o||'')}"></label><button class="btn" id="c-s">Speichern</button>${o&&S.cats.length>1?'<button class="btn del" id="c-d">Entfernen</button>':''}${closeBtn}`);
-  $('#c-s').onclick=()=>{const n=$('#c-n').value.trim();if(!n)return;if(S.cats.some((c,j)=>j!==i&&c.toLowerCase()===n.toLowerCase()))return toast('Diese Kategorie gibt es schon.');D.close();resetForm();change(()=>{if(o){S.cats[i]=n;S.items.forEach(x=>{if(x.t==='a'&&x.c===o)x.c=n})}else S.cats.push(n)},'Gespeichert',true)};
-  if($('#c-d'))$('#c-d').onclick=()=>{D.close();resetForm();change(()=>S.cats.splice(i,1),'Entfernt. Alte Einträge bleiben erhalten.',true)};
+function editCat(i,l){
+  const ty=l==='e'?'e':'a',L=ty==='e'?[...incs()]:[...S.cats],put=()=>{if(ty==='e')S.inc=L;else S.cats=L},o=L[i];dialog(`<h2>${o?'Kategorie ändern':'Neue Kategorie'}</h2><label>Name<input id="c-n" maxlength="40" value="${esc(o||'')}"></label><button class="btn" id="c-s">Speichern</button>${o&&L.length>1?'<button class="btn del" id="c-d">Entfernen</button>':''}${closeBtn}`);
+  $('#c-s').onclick=()=>{const n=$('#c-n').value.trim();if(!n)return;if(L.some((c,j)=>j!==i&&c.toLowerCase()===n.toLowerCase()))return toast('Diese Kategorie gibt es schon.');D.close();resetForm();change(()=>{if(o){L[i]=n;S.items.forEach(x=>{if(x.t===ty&&x.c===o)x.c=n})}else L.push(n);put()},'Gespeichert',true)};
+  if($('#c-d'))$('#c-d').onclick=()=>{D.close();resetForm();change(()=>{L.splice(i,1);put()},'Entfernt. Alte Einträge bleiben erhalten.',true)};
 }
 
 /* Monatsende */
@@ -348,7 +361,7 @@ $('#file').onchange=async e=>{
 };
 
 /* Klicks */
-const act={load:()=>$('#file').click(),backup,cancel:resetForm,close:()=>D.close(),edit:d=>editItem(d.id),fix:d=>editFix(d.id),fixm:d=>editFixMonth(d.id,mk),fixnew:()=>editFix(),cat:d=>editCat(+d.i),editsave:d=>editSave(d.m),
+const act={load:()=>$('#file').click(),backup,cancel:resetForm,close:()=>D.close(),edit:d=>editItem(d.id),fix:d=>editFix(d.id),fixm:d=>editFixMonth(d.id,mk),fixnew:()=>editFix(),cat:d=>editCat(+d.i,d.l),editsave:d=>editSave(d.m),
  saved:d=>change(()=>S.save.find(s=>s.m===d.m).ok=true,'Super, als gespart vermerkt.',true),
  checkfix:()=>{view='set';change(()=>S.checked=cur().slice(0,4));scrollTo(0,0)},
  mnav:d=>{const n=step(mk,+d.n);if(n>=S.start){mk=n;draw()}},ynav:d=>{const n=String(+yk+ +d.n);if(n>=S.start.slice(0,4)){yk=n;draw()}},
