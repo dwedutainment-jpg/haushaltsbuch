@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kontor CRM</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23451a3f'/%3E%3Cpath d='M9 7h5v18H9zM16 16l7-9v18z' fill='%23f4c430'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="#start"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4h7v24H5zM15 16 27 4v24z"/></svg>Kontor</a>
+  <nav id="nav" aria-label="Hauptbereiche"></nav>
+  <button id="add" class="gold" data-act="new" data-type="contacts">Kontakt anlegen</button>
+</header>
+<main id="main" tabindex="-1"></main>
+<dialog id="dlg" aria-labelledby="dlgtitle"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="csvfile" accept=".csv,text/csv" hidden>
+<input type="file" id="jsonfile" accept=".json,application/json" hidden>
+<noscript>Kontor braucht JavaScript.</noscript>
+<script src="app.js"></script>
+</body>
+</html>
